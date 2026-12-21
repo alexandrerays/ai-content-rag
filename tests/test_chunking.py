@@ -4,6 +4,7 @@ import pytest
 
 from src.ingestion.chunker import (
     Chunk,
+    _chunk_by_tokens,
     chunk_document,
     chunk_text,
     count_tokens,
@@ -104,3 +105,27 @@ def test_chunk_document_preserves_metadata():
     for chunk in chunks:
         assert chunk.metadata["author"] == "Author"
         assert chunk.metadata["published_date"] == "2024-06-01"
+
+
+class _WordEncoding:
+    """Stub encoding with one token per word, so these tests need no tiktoken download."""
+
+    def encode(self, text: str) -> list[str]:
+        return text.split()
+
+    def decode(self, tokens: list[str]) -> str:
+        return " ".join(tokens)
+
+
+def test_chunk_by_tokens_terminates_and_covers_text():
+    text = " ".join(f"w{i}" for i in range(120))
+    chunks = _chunk_by_tokens(text, 100, 20, _WordEncoding())
+    assert chunks == [
+        " ".join(f"w{i}" for i in range(100)),
+        " ".join(f"w{i}" for i in range(80, 120)),
+    ]
+
+
+def test_chunk_by_tokens_overlap_must_be_smaller_than_size():
+    with pytest.raises(ValueError):
+        _chunk_by_tokens("a b c", 10, 10, _WordEncoding())

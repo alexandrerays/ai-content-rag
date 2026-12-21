@@ -138,6 +138,10 @@ def _chunk_by_tokens(
     text: str, chunk_size: int, chunk_overlap: int, enc: tiktoken.Encoding
 ) -> list[str]:
     """Fallback: split by raw token count."""
+    if chunk_overlap >= chunk_size:
+        raise ValueError(
+            f"chunk_overlap ({chunk_overlap}) must be smaller than chunk_size ({chunk_size})"
+        )
     tokens = enc.encode(text)
     chunks = []
     start = 0
@@ -145,9 +149,9 @@ def _chunk_by_tokens(
         end = min(start + chunk_size, len(tokens))
         chunk_str = enc.decode(tokens[start:end])
         chunks.append(chunk_str.strip())
-        start = end - chunk_overlap
-        if start >= len(tokens):
+        if end == len(tokens):
             break
+        start = end - chunk_overlap
     return chunks
 
 
