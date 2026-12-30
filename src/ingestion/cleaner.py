@@ -5,25 +5,28 @@ import re
 
 logger = logging.getLogger(__name__)
 
+# Each pattern is matched at the start of a line, and a match drops that whole
+# line. Matching anywhere in the text would cut real sentences that merely
+# mention these phrases ("agents powered by ...") and join them to the next line.
 BOILERPLATE_PATTERNS = [
-    r"(?i)cookie\s*(policy|consent|notice).*?\n",
-    r"(?i)subscribe\s*to\s*our\s*newsletter.*?\n",
-    r"(?i)follow\s*us\s*on.*?\n",
-    r"(?i)share\s*this\s*(article|post|page).*?\n",
-    r"(?i)all\s*rights\s*reserved.*?\n",
-    r"(?i)terms\s*(of\s*service|and\s*conditions).*?\n",
-    r"(?i)privacy\s*policy.*?\n",
-    r"(?i)sign\s*(up|in)\s*(for|to).*?\n",
-    r"(?i)log\s*in\s*to.*?\n",
-    r"(?i)click\s*here\s*to.*?\n",
-    r"(?i)read\s*more\s*›.*?\n",
-    r"(?i)skip\s*to\s*(main\s*)?content.*?\n",
-    r"(?i)table\s*of\s*contents.*?\n",
-    r"(?i)back\s*to\s*top.*?\n",
-    r"(?i)©\s*\d{4}.*?\n",
-    r"(?i)powered\s*by.*?\n",
-    r"(?i)contact\s*us.*?\n",
-    r"(?i)loading\.{0,3}\s*$",
+    r"cookie\s*(policy|consent|notice)",
+    r"subscribe\s*to\s*our\s*newsletter",
+    r"follow\s*us\s*on",
+    r"share\s*this\s*(article|post|page)",
+    r"all\s*rights\s*reserved",
+    r"terms\s*(of\s*service|and\s*conditions)",
+    r"privacy\s*policy",
+    r"sign\s*(up|in)\s*(for|to)",
+    r"log\s*in\s*to",
+    r"click\s*here\s*to",
+    r"read\s*more\s*›",
+    r"skip\s*to\s*(main\s*)?content",
+    r"table\s*of\s*contents",
+    r"back\s*to\s*top",
+    r"©\s*\d{4}",
+    r"powered\s*by",
+    r"contact\s*us",
+    r"loading\.{0,3}$",
 ]
 
 NAV_LINE_PATTERNS = [
@@ -63,11 +66,18 @@ def clean_text(text: str) -> str:
     return text.strip()
 
 
+def _is_boilerplate_line(line: str) -> bool:
+    stripped = line.strip()
+    return any(
+        re.match(pattern, stripped, re.IGNORECASE) for pattern in BOILERPLATE_PATTERNS
+    )
+
+
 def remove_boilerplate(text: str) -> str:
-    """Remove common boilerplate patterns."""
-    for pattern in BOILERPLATE_PATTERNS:
-        text = re.sub(pattern, "", text)
-    return text
+    """Remove lines that start with a common boilerplate phrase."""
+    return "\n".join(
+        line for line in text.split("\n") if not _is_boilerplate_line(line)
+    )
 
 
 def remove_repeated_headers(text: str) -> str:
